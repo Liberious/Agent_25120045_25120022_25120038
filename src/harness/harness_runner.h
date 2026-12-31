@@ -1,5 +1,6 @@
 #pragma once
 #include "core/agent_runner.h"
+#include "core/llm_client.h"
 #include "harness/environment.h"
 #include "harness/skill_loader.h"
 
@@ -17,6 +18,7 @@ public:
     HarnessRunner(AgentRunner& agent, Environment& environment, const SkillLoader& skills,
                   const std::string& model, const std::filesystem::path& output_directory);
 
+    void set_judge(LLMClient& client);
     TaskReport run(const Task& task);
     std::vector<TaskReport> run_batch(const std::vector<Task>& tasks);
     double success_rate(const std::vector<TaskReport>& reports) const;
@@ -28,4 +30,5 @@ private:
     const SkillLoader& skills;
     std::string model;
     std::filesystem::path output_directory;
+    LLMClient* judge = nullptr;
 };
