@@ -2,6 +2,7 @@
 #include "harness/text_utils.h"
 
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -40,14 +41,30 @@ std::optional<Skill> read_skill(const std::filesystem::path& file) {
     return skill;
 }
 
-bool contains(const std::string& text, const std::string& keyword) {
-    const bool found = text.find(keyword) != std::string::npos;
-    return found;
+bool is_word_char(char c) {
+    const unsigned char byte = static_cast<unsigned char>(c);
+    const bool is_part = std::isalnum(byte) != 0 || byte >= 128;
+    return is_part;
+}
+
+bool contains_word(const std::string& text, const std::string& keyword) {
+    std::string::size_type position = text.find(keyword);
+    while (position != std::string::npos) {
+        const std::string::size_type end = position + keyword.length();
+        const bool starts_word = position == 0 || !is_word_char(text[position - 1]);
+        const bool ends_word = end == text.length() || !is_word_char(text[end]);
+        const bool is_whole_word = starts_word && ends_word;
+        if (is_whole_word) {
+            return true;
+        }
+        position = text.find(keyword, position + 1);
+    }
+    return false;
 }
 
 bool matches(const Skill& skill, const std::string& lowered_task) {
     for (const std::string& keyword : skill.keywords) {
-        const bool found = contains(lowered_task, keyword);
+        const bool found = contains_word(lowered_task, keyword);
         if (found) {
             return true;
         }
