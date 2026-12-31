@@ -1,0 +1,18 @@
+[
+  {
+    "id": "task_001",
+    "description": "Calculate 15 * 17 and save it",
+    "instruction": "Calculate 15 * 17 and write the result to the file result.txt",
+    "eval_type": "functional",
+    "eval_script": "test -f result.txt && grep 255 result.txt",
+    "max_steps": 10
+  },
+  {
+    "id": "task_002",
+    "description": "Answer a simple calculation",
+    "instruction": "What is 15 * 17?",
+    "eval_type": "keyword",
+    "eval_script": "255",
+    "max_steps": 5
+  }
+]

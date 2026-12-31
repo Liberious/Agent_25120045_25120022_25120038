@@ -1,18 +1,82 @@
 [
   {
     "id": "task_001",
-    "description": "Calculate 15 * 17 and save it",
-    "instruction": "Calculate 15 * 17 and write the result to the file result.txt",
-    "eval_type": "functional",
-    "eval_script": "test -f result.txt && grep 255 result.txt",
-    "max_steps": 10
+    "description": "simple",
+    "instruction": "Calculate 47 * 89 with the calculator tool. Answer with digits only.",
+    "eval_type": "keyword",
+    "eval_script": "4183",
+    "max_steps": 5
   },
   {
     "id": "task_002",
-    "description": "Answer a simple calculation",
-    "instruction": "What is 15 * 17?",
-    "eval_type": "keyword",
-    "eval_script": "255",
+    "description": "simple",
+    "instruction": "Create the file hello.txt containing exactly: Hello Agent",
+    "eval_type": "functional",
+    "eval_script": "grep -q 'Hello Agent' hello.txt",
     "max_steps": 5
+  },
+  {
+    "id": "task_003",
+    "description": "simple",
+    "instruction": "Create the file code.txt containing 7391, then read the file and tell me the number.",
+    "eval_type": "keyword",
+    "eval_script": "7391",
+    "max_steps": 6
+  },
+  {
+    "id": "task_004",
+    "description": "simple",
+    "instruction": "Get the current time and write only the current year to year.txt.",
+    "eval_type": "functional",
+    "eval_script": "grep -q \"$(date +%Y)\" year.txt",
+    "max_steps": 6
+  },
+  {
+    "id": "task_005",
+    "description": "medium",
+    "instruction": "Calculate 128 * 46 and save the result to result.txt.",
+    "eval_type": "functional",
+    "eval_script": "grep -qw 5888 result.txt",
+    "max_steps": 8
+  },
+  {
+    "id": "task_006",
+    "description": "medium",
+    "instruction": "Calculate 17 * 23. If the result is greater than 300, write BIG to size.txt, otherwise write SMALL.",
+    "eval_type": "functional",
+    "eval_script": "tr -d '\\r\\n ' < size.txt | grep -qx BIG",
+    "max_steps": 8
+  },
+  {
+    "id": "task_007",
+    "description": "medium",
+    "instruction": "Create a.txt containing 12 and b.txt containing 30. Read both files and write their sum to sum.txt.",
+    "eval_type": "functional",
+    "eval_script": "test -f a.txt && test -f b.txt && grep -qw 42 sum.txt",
+    "max_steps": 10
+  },
+  {
+    "id": "task_008",
+    "description": "medium",
+    "instruction": "Save to memory that the project code is 5521. Then search the memory for the project code and write it to code.txt.",
+    "eval_type": "functional",
+    "eval_script": "grep -qw 5521 code.txt",
+    "max_steps": 10
+  },
+  {
+    "id": "task_009",
+    "description": "hard",
+    "instruction": "Create numbers.txt with the numbers 8, 15 and 27, one per line. Then produce report.txt with two lines in the form sum=<total> and max=<largest>.",
+    "eval_type": "functional",
+    "eval_script": "grep -q 'sum=50' report.txt && grep -q 'max=27' report.txt",
+    "max_steps": 12
+  },
+  {
+    "id": "task_010",
+    "description": "hard",
+    "instruction": "Make a folder named data containing three text files. Inspect the folder, then write the number of files in it to count.txt.",
+    "eval_type": "functional",
+    "eval_script": "test \"$(ls data | wc -l)\" -eq 3 && grep -qw 3 count.txt",
+    "max_steps": 12
   }
 ]

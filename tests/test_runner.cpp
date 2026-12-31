@@ -42,7 +42,7 @@ int main() {
         SandboxEnvironment environment("trajectories/sandbox");
         HarnessRunner runner(agent, environment, skills, "fake-model", "trajectories");
 
-        const std::vector<TaskReport> reports = runner.run_batch(load_tasks("benchmark/tasks.json"));
+        const std::vector<TaskReport> reports = runner.run_batch(load_tasks("tests/sample_tasks.json"));
         for (const TaskReport& report : reports) {
             std::cout << report.task_id << (report.evaluation.passed ? " PASS " : " FAIL ")
                       << report.evaluation.reason << '\n';
