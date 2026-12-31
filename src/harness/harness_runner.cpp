@@ -33,6 +33,10 @@ HarnessRunner::HarnessRunner(AgentRunner& agent, Environment& environment, const
       output_directory(std::filesystem::absolute(output_directory)) {
 }
 
+void HarnessRunner::set_judge(LLMClient& client) {
+    judge = &client;
+}
+
 TaskReport HarnessRunner::run(const Task& task) {
     TaskReport report;
     report.task_id = task.id;
@@ -45,7 +49,7 @@ TaskReport HarnessRunner::run(const Task& task) {
         const AgentResult result = agent.run(prompt, task.instruction, task.max_steps);
         report.hit_max_steps = result.hit_max_steps;
         report.loop_detected = result.loop_detected;
-        report.evaluation = make_evaluator(task.eval_type)->evaluate(task, result);
+        report.evaluation = make_evaluator(task.eval_type, judge)->evaluate(task, result);
     } catch (const std::exception& error) {
         report.evaluation.passed = false;
         report.evaluation.reason = std::string("Error: ") + error.what();
