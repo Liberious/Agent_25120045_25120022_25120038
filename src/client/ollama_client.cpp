@@ -52,7 +52,17 @@ LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
 
     // 1. Gửi lịch sử hội thoại
     for (const auto& m : messages) {
-        json item = {{"role", m.role}, {"content", m.content}};
+        json content = m.content;
+        if (!m.images.empty()) {  // có ảnh: content thành một mảng gồm chữ và ảnh
+            content = json::array({json{{"type", "text"}, {"text", m.content}}});
+            for (const auto& image : m.images) {
+                const std::string type = image.starts_with("/9j/") ? "jpeg" : "png";
+                const std::string url = image.starts_with("data:")
+                    ? image : "data:image/" + type + ";base64," + image;
+                content.push_back({{"type", "image_url"}, {"image_url", {{"url", url}}}});
+            }
+        }
+        json item = {{"role", m.role}, {"content", content}};
             for (const auto& call : m.tool_calls) {
                 json c = {{"id", call.id},
                     {"type", "function"},
