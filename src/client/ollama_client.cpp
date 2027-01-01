@@ -53,11 +53,13 @@ LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
     // 1. Gửi lịch sử hội thoại
     for (const auto& m : messages) {
         json item = {{"role", m.role}, {"content", m.content}};
-        for (const auto& call : m.tool_calls)
-            item["tool_calls"].push_back(
-                {{"id", call.id},
-                 {"type", "function"},
-                 {"function", {{"name", call.name}, {"arguments", call.arguments.dump()}}}});
+            for (const auto& call : m.tool_calls) {
+                json c = {{"id", call.id},
+                    {"type", "function"},
+                    {"function", {{"name", call.name}, {"arguments", call.arguments.dump()}}}};
+                if (extras_.contains(call.id)) c["extra_content"] = extras_.at(call.id);
+                item["tool_calls"].push_back(c);
+            }
         if (!m.tool_call_id.empty()) item["tool_call_id"] = m.tool_call_id;
         request["messages"].push_back(item);
     }
@@ -79,6 +81,8 @@ LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
     if (message.contains("tool_calls") && message["tool_calls"].is_array())
         for (const auto& c : message["tool_calls"]) {
             const json& f = c.at("function");
+            if (c.contains("extra_content"))
+                extras_[c.value("id", "")] = c["extra_content"];
             result.tool_calls.push_back(
                 {c.value("id", ""), f.value("name", ""),
                  json::parse(f.value("arguments", "{}"), nullptr, false)});
