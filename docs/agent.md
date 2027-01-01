@@ -45,3 +45,8 @@ sequenceDiagram
 
 ## Khó khăn
 Gemini trả HTTP 400 vì thiếu `thought_signature` khi gửi lại tool call. Cách xử lý: client lưu `extra_content` theo id của tool call và gửi kèm lại.
+
+## Kỹ thuật C++
+- `std::variant` + `std::visit`: mỗi lượt, `Action` là `FinalAnswer` hoặc `CallTools`. `std::visit` chọn đúng hàm `handle()`, và trình biên dịch báo lỗi nếu thiếu một trường hợp.
+- Concepts (C++20): `ToolType` yêu cầu kiểu phải kế thừa `Tool` và tạo được không cần tham số. `add_tools<...>()` chỉ nhận các kiểu thỏa điều kiện này.
+- `std::expected` (C++23): bộ phân tích của `calculator` trả về giá trị hoặc thông báo lỗi, không cần ném exception.

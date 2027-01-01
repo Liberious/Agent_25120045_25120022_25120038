@@ -1,5 +1,4 @@
 #include "agent/agent_loop.h"
-#include <chrono>
 #include <exception>
 #include <iostream>
 
@@ -7,6 +6,11 @@ using Clock = std::chrono::steady_clock;
 
 static long long ms_since(Clock::time_point start) {
     return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
+}
+
+static Action decide(const LLMResponse& reply) {
+    if (reply.tool_calls.empty()) return FinalAnswer{reply.content};
+    return CallTools{reply.content, reply.tool_calls};
 }
 
 LLMResponse AgentLoop::observe(const std::vector<Message>& history) {
@@ -18,7 +22,7 @@ ToolResult AgentLoop::act(const ToolCall& call) {
     try {
         return tools_.run(call);
     } catch (const std::exception& e) {
-        return {false, e.what()};  // báo lỗi cho model thay vì crash
+        return {false, e.what()};
     }
 }
 
@@ -28,45 +32,52 @@ void AgentLoop::record(AgentResult& result, Step step) {
     result.steps.push_back(std::move(step));
 }
 
-AgentResult AgentLoop::run(const std::string& system_prompt, const std::string& instruction,
-                           int max_steps) {
-    AgentResult result;
-    std::vector<Message> history{{"system", system_prompt}, {"user", instruction}};
-    
-    LoopDetector detector(loop_config_);
-    for (int turn = 0; turn < max_steps; ++turn) {
-        auto start = Clock::now();
-        const LLMResponse reply = observe(history);
+bool AgentLoop::handle(const FinalAnswer& answer, Turn& turn) {
+    turn.result.final_answer = answer.text;
+    record(turn.result,
+           {0, answer.text, std::nullopt, "", turn.tokens, ms_since(turn.start)});
+    return true;
+}
 
-        if (reply.tool_calls.empty()) {  // không đòi tool nữa: xong
-            result.final_answer = reply.content;
-            record(result, {0, reply.content, std::nullopt, "", reply.tokens_used, ms_since(start)});
-            return result;
-        }
+bool AgentLoop::handle(const CallTools& request, Turn& turn) {
+    Message assistant{"assistant", request.thought};
+    assistant.tool_calls = request.calls;
+    for (auto& call : assistant.tool_calls)
+        if (call.arguments.is_discarded()) call.arguments = nlohmann::json::object();
+    turn.history.push_back(assistant);
 
-        Message assistant{"assistant", reply.content};
-        assistant.tool_calls = reply.tool_calls;
-        for (auto& call : assistant.tool_calls)
-            if (call.arguments.is_discarded()) call.arguments = nlohmann::json::object();
-        history.push_back(assistant);
+    for (const auto& call : request.calls) {
+        const ToolResult output = act(call);
+        Message tool_message{"tool", output.output};
+        tool_message.tool_call_id = call.id;
+        turn.history.push_back(tool_message);
+        record(turn.result, {0, request.thought, call, output.output, turn.tokens,
+                             ms_since(turn.start)});
+        turn.tokens = 0;  // tránh cộng token hai lần
+        turn.start = Clock::now();
 
-        int tokens = reply.tokens_used;
-        for (const auto& call : reply.tool_calls) {
-            const ToolResult output = act(call);
-            Message tool_message{"tool", output.output};
-            tool_message.tool_call_id = call.id;
-            history.push_back(tool_message);
-            record(result, {0, reply.content, call, output.output, tokens, ms_since(start)});
-            tokens = 0;  // tránh cộng token hai lần
-            start = Clock::now();
-            const LoopStatus status = detector.check(call);
-            if (status != LoopStatus::Ok) std::cerr << "[loop] repeated call: " << call.name << '\n';
-            if (status == LoopStatus::Critical) {
-                result.loop_detected = true;
-                return result;
-            }
+        const LoopStatus status = turn.detector.check(call);
+        if (status != LoopStatus::Ok) std::cerr << "[loop] repeated call: " << call.name << '\n';
+        if (status == LoopStatus::Critical) {
+            turn.result.loop_detected = true;
+            return true;
         }
     }
-    result.hit_max_steps = true;
-    return result;
+    return false;
+}
+
+AgentResult AgentLoop::run(const std::string& system_prompt, const std::string& instruction,
+                           int max_steps) {
+    Turn turn{{{"system", system_prompt}, {"user", instruction}}, {}, LoopDetector(loop_config_)};
+
+    for (int i = 0; i < max_steps; ++i) {
+        turn.start = Clock::now();
+        const LLMResponse reply = observe(turn.history);
+        turn.tokens = reply.tokens_used;
+        const Action action = decide(reply);
+        if (std::visit([&](const auto& a) { return handle(a, turn); }, action))
+            return turn.result;
+    }
+    turn.result.hit_max_steps = true;
+    return turn.result;
 }
