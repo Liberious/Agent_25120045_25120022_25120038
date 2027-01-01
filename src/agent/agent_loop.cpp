@@ -1,6 +1,7 @@
 #include "agent/agent_loop.h"
 #include <chrono>
 #include <exception>
+#include <iostream>
 
 using Clock = std::chrono::steady_clock;
 
@@ -31,7 +32,8 @@ AgentResult AgentLoop::run(const std::string& system_prompt, const std::string& 
                            int max_steps) {
     AgentResult result;
     std::vector<Message> history{{"system", system_prompt}, {"user", instruction}};
-
+    
+    LoopDetector detector(loop_config_);
     for (int turn = 0; turn < max_steps; ++turn) {
         auto start = Clock::now();
         const LLMResponse reply = observe(history);
@@ -57,6 +59,12 @@ AgentResult AgentLoop::run(const std::string& system_prompt, const std::string& 
             record(result, {0, reply.content, call, output.output, tokens, ms_since(start)});
             tokens = 0;  // tránh cộng token hai lần
             start = Clock::now();
+            const LoopStatus status = detector.check(call);
+            if (status != LoopStatus::Ok) std::cerr << "[loop] repeated call: " << call.name << '\n';
+            if (status == LoopStatus::Critical) {
+                result.loop_detected = true;
+                return result;
+            }
         }
     }
     result.hit_max_steps = true;

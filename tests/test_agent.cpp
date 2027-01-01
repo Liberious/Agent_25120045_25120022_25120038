@@ -49,5 +49,22 @@ int main() {
     CHECK(stopped.hit_max_steps);
     CHECK(stopped.steps.size() == 3);
 
+    // 3. Lặp cùng một lệnh thì dừng ở lần thứ 5
+    FakeClient repeating(100);
+    AgentLoop guarded(repeating, tools);
+    const auto looped = guarded.run("system", "loop", 10);
+    CHECK(looped.loop_detected);
+    CHECK(looped.steps.size() == 5);
+
+    // 4. Ping-pong A B A B
+    LoopDetector detector;
+    const ToolCall a{"1", "read", {}}, b{"2", "write", {}};
+    CHECK(detector.check(a) == LoopStatus::Ok);
+    CHECK(detector.check(b) == LoopStatus::Ok);
+    CHECK(detector.check(a) == LoopStatus::Ok);
+    CHECK(detector.check(b) == LoopStatus::Warning);
+    CHECK(detector.check(a) == LoopStatus::Warning);
+    CHECK(detector.check(b) == LoopStatus::Critical);
+
     std::cout << "All agent tests passed\n";
 }
