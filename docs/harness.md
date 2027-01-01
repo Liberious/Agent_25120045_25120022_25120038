@@ -99,6 +99,7 @@ sequenceDiagram
 
 - Strategy: ba evaluator dùng chung `evaluate()`.
 - Factory: `make_evaluator(eval_type, judge)`.
+- Decorator: `RequiredToolsEvaluator` bọc một evaluator khác để thêm điều kiện gọi tool.
 - Observer/Hook: `HarnessRunner` gắn `Trajectory::add_step` vào `AgentRunner`, nên agent không biết harness.
 
 ## eval_type trong tasks.json
@@ -108,6 +109,8 @@ sequenceDiagram
 | `keyword` | Các từ khóa cách nhau bởi dấu phẩy, câu trả lời phải chứa đủ |
 | `functional` | Lệnh bash, đạt khi exit code bằng 0 |
 | `vlm` | Tiêu chí chấm. Có ảnh thì dòng đầu là `image:<file>`, tiêu chí ở dòng sau. Đạt khi score từ 0.7 |
+
+Với mọi `eval_type`, dòng đầu của `eval_script` có thể là `require_tools: a, b`. Khi đó task chỉ đạt nếu agent đã gọi đủ các tool này. Chỉ kiểm tra tool được gọi, không kiểm tra lần gọi đó thành công.
 
 ## Kỹ thuật C++ trong module
 

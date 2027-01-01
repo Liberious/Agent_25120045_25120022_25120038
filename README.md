@@ -43,8 +43,8 @@ $env:LLM_MODEL = "<tên model server đang chạy>"
 | `LLM_BASE_URL` | Có | Kết thúc bằng `/v1` |
 | `LLM_API_KEY` | Có | Không ghi vào file trong repo |
 | `LLM_MODEL` | Có | Ví dụ `qwen4-35b-a3b-compact` |
-| `LLM_TEMPERATURE` | Không | Mặc định 0.2, chỉ áp dụng cho `agent` |
-| `LLM_MAX_TOKENS` | Không | Mặc định 1024, chỉ áp dụng cho `agent` |
+| `LLM_TEMPERATURE` | Không | Mặc định 0.2 |
+| `LLM_MAX_TOKENS` | Không | Mặc định 1024 |
 
 ## Chạy
 
@@ -62,7 +62,7 @@ Benchmark (chạy tại thư mục gốc):
 .\build\run_eval.exe --no-skills
 ```
 
-Kết quả nằm ở `trajectories/with_skills/` hoặc `trajectories/no_skills/`, gồm `results.json` và `trajectory_<task_id>.json`. Mỗi task chạy trong `trajectories/sandbox/<task_id>/`. Đây chỉ là thư mục làm việc riêng, không phải sandbox bảo mật.
+Kết quả nằm ở `trajectories/with_skills/` hoặc `trajectories/no_skills/`, gồm `results.json` và `trajectory_<task_id>.json`. Khi chỉ chạy một số task, kết quả nằm trong thư mục con `partial/` để không ghi đè kết quả đầy đủ. Mỗi task chạy trong `trajectories/sandbox/<task_id>/`. Đây chỉ là thư mục làm việc riêng, không phải sandbox bảo mật.
 
 ## Test
 
@@ -73,6 +73,7 @@ Các test dưới đây không cần LLM server. Chạy tại thư mục gốc:
 .\build\test_tools.exe
 .\build\test_runner.exe
 .\build\test_vlm_evaluator.exe
+.\build\test_harness_checks.exe
 ```
 
 ## Tool hiện có
