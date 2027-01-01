@@ -37,9 +37,22 @@ int main() {
     check("wrong type fails", !call(registry, "read_file", {{"path", 5}}).success);
     check("unknown tool fails", !call(registry, "abc", nlohmann::json::object()).success);
 
+    check("memory_save works", call(registry, "memory_save", {{"content", "The project code is 5521"}}).success);
+    call(registry, "memory_save", {{"content", "Meeting is on Monday"}});
+    const ToolResult found = call(registry, "memory_search", {{"query", "PROJECT code"}});
+    check("memory_search finds entry", found.output == "- The project code is 5521\n");
+    check("memory_search no match", call(registry, "memory_search", {{"query", "banana"}}).output == "No matching memory");
+    check("empty memory fails", !call(registry, "memory_save", {{"content", "  "}}).success);
+
+    // Thư mục khác phải có memory khác, giống mỗi task trong sandbox
+    std::filesystem::create_directories("other");
+    std::filesystem::current_path("other");
+    check("memory is per folder", call(registry, "memory_search", {{"query", "code"}}).output == "No matching memory");
+    std::filesystem::current_path(folder);
+
     registry.deny({"write_file"});
     check("deny blocks tool", !call(registry, "write_file", {{"path", "b.txt"}, {"content", "x"}}).success);
-    check("deny hides spec", registry.specs().size() == 3);
+    check("deny hides spec", registry.specs().size() == 5);
 
     registry.allow({"read_file", "write_file"});
     check("allow limits tools", registry.specs().size() == 1);
