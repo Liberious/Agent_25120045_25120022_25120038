@@ -10,6 +10,8 @@
 
 namespace {
 
+const std::string base_prompt = "You are a helpful agent. Use the provided tools to complete the task.\n\n";
+
 bool is_passed(const TaskReport& report) {
     return report.evaluation.passed;
 }
@@ -45,7 +47,7 @@ TaskReport HarnessRunner::run(const Task& task) {
     environment.setup(task.id);
     try {
         agent.set_step_hook(std::bind_front(&Trajectory::add_step, &trajectory));
-        const std::string prompt = skills.build_prompt(task.instruction);
+        const std::string prompt = base_prompt + skills.build_prompt(task.instruction);
         const AgentResult result = agent.run(prompt, task.instruction, task.max_steps);
         report.hit_max_steps = result.hit_max_steps;
         report.loop_detected = result.loop_detected;
