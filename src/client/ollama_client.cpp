@@ -81,8 +81,11 @@ LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
              {"function",
               {{"name", t.name}, {"description", t.description}, {"parameters", t.parameters}}}});
 
-    const json reply = json::parse(post(request.dump()));
-    const json& message = reply.at("choices").at(0).at("message");
+    const json reply = json::parse(post(request.dump()), nullptr, false);
+    if (!reply.is_object() || !reply.contains("choices") || !reply["choices"].is_array() ||
+        reply["choices"].empty() || !reply["choices"][0].contains("message"))
+        throw std::runtime_error("Malformed response from LLM server");
+    const json& message = reply["choices"][0]["message"];
 
     // 3. Đọc câu trả lời và các tool model muốn gọi
     LLMResponse result;
