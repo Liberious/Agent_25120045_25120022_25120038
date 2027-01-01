@@ -1,4 +1,5 @@
 #include "agent/agent_loop.h"
+#include "agent/basic_tools.h"
 #include <cstdlib>
 #include <iostream>
 
@@ -65,6 +66,12 @@ int main() {
     CHECK(detector.check(b) == LoopStatus::Warning);
     CHECK(detector.check(a) == LoopStatus::Warning);
     CHECK(detector.check(b) == LoopStatus::Critical);
+
+    CalculatorTool calc;
+    CHECK(calc.execute({{"expression", "15*17"}}).output == "255");
+    CHECK(calc.execute({{"expression", "(2+3)*-4"}}).output == "-20");
+    CHECK(!calc.execute({{"expression", "1/0"}}).success);
+    CHECK(!calc.execute({{"expression", "2+"}}).success);
 
     std::cout << "All agent tests passed\n";
 }
