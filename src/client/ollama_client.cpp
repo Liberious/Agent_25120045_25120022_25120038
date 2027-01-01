@@ -44,20 +44,45 @@ std::string OllamaClient::post(const std::string& body) const {
 }
 
 LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
-                               const std::vector<ToolSpec>& /*tools*/) {
+                               const std::vector<ToolSpec>& tools) {
     json request = {{"model", config_.model},
                     {"temperature", config_.temperature},
                     {"max_tokens", config_.max_tokens},
                     {"messages", json::array()}};
-    for (const auto& m : messages)
-        request["messages"].push_back({{"role", m.role}, {"content", m.content}});
+
+    // 1. Gửi lịch sử hội thoại
+    for (const auto& m : messages) {
+        json item = {{"role", m.role}, {"content", m.content}};
+        for (const auto& call : m.tool_calls)
+            item["tool_calls"].push_back(
+                {{"id", call.id},
+                 {"type", "function"},
+                 {"function", {{"name", call.name}, {"arguments", call.arguments.dump()}}}});
+        if (!m.tool_call_id.empty()) item["tool_call_id"] = m.tool_call_id;
+        request["messages"].push_back(item);
+    }
+
+    // 2. Cho model biết có những tool nào
+    for (const auto& t : tools)
+        request["tools"].push_back(
+            {{"type", "function"},
+             {"function",
+              {{"name", t.name}, {"description", t.description}, {"parameters", t.parameters}}}});
 
     const json reply = json::parse(post(request.dump()));
     const json& message = reply.at("choices").at(0).at("message");
 
+    // 3. Đọc câu trả lời và các tool model muốn gọi
     LLMResponse result;
     if (message.contains("content") && message["content"].is_string())
         result.content = message["content"];
+    if (message.contains("tool_calls") && message["tool_calls"].is_array())
+        for (const auto& c : message["tool_calls"]) {
+            const json& f = c.at("function");
+            result.tool_calls.push_back(
+                {c.value("id", ""), f.value("name", ""),
+                 json::parse(f.value("arguments", "{}"), nullptr, false)});
+        }
     if (reply.contains("usage"))
         result.tokens_used = reply["usage"].value("total_tokens", 0);
     return result;
