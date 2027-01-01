@@ -18,7 +18,10 @@ int main(int argc, char** argv) {
         return 1;
     }
     try {
-        OllamaClient client({env("LLM_BASE_URL"), env("LLM_API_KEY"), env("LLM_MODEL")});
+        OllamaConfig config{env("LLM_BASE_URL"), env("LLM_API_KEY"), env("LLM_MODEL")};
+        if (const auto t = env("LLM_TEMPERATURE"); !t.empty()) config.temperature = std::stod(t);
+        if (const auto n = env("LLM_MAX_TOKENS"); !n.empty()) config.max_tokens = std::stoi(n);
+        OllamaClient client(config);
 
         ToolRegistry registry;
         register_default_tools(registry);
