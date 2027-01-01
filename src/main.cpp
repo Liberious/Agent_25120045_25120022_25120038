@@ -25,8 +25,7 @@ int main(int argc, char** argv) {
 
         ToolRegistry registry;
         register_default_tools(registry);
-        registry.add(std::make_unique<CalculatorTool>());
-        registry.add(std::make_unique<GetTimeTool>());
+        add_tools<CalculatorTool, GetTimeTool>(registry);
 
         AgentLoop agent(client, registry);
         agent.set_step_hook([](const Step& s) {

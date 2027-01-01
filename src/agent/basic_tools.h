@@ -1,5 +1,8 @@
 #pragma once
 #include "core/tool.h"
+#include "tools/tool_registry.h"
+#include <concepts>
+#include <memory>
 
 class CalculatorTool : public Tool {
 public:
@@ -22,3 +25,11 @@ public:
     }
     ToolResult execute(const nlohmann::json& arguments) override;
 };
+
+template <typename T>
+concept ToolType = std::derived_from<T, Tool> && std::default_initializable<T>;
+
+template <ToolType... Ts>
+void add_tools(ToolRegistry& registry) {
+    (registry.add(std::make_unique<Ts>()), ...);
+}
