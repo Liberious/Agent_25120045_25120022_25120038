@@ -11,6 +11,9 @@ struct TaskReport {
     EvalResult evaluation;
     bool hit_max_steps = false;
     bool loop_detected = false;
+    int steps = 0;
+    int total_tokens = 0;
+    long long total_time_ms = 0;
 };
 
 class HarnessRunner {

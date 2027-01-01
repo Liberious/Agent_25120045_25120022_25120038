@@ -1,11 +1,14 @@
 #include "harness/evaluator_factory.h"
 #include "harness/functional_evaluator.h"
 #include "harness/keyword_evaluator.h"
+#include "harness/required_tools_evaluator.h"
 #include "harness/vlm_evaluator.h"
 
 #include <stdexcept>
 
-std::unique_ptr<Evaluator> make_evaluator(const std::string& eval_type, LLMClient* judge) {
+namespace {
+
+std::unique_ptr<Evaluator> make_base_evaluator(const std::string& eval_type, LLMClient* judge) {
     const bool is_keyword = eval_type == "keyword";
     if (is_keyword) {
         return std::make_unique<KeywordEvaluator>();
@@ -23,4 +26,10 @@ std::unique_ptr<Evaluator> make_evaluator(const std::string& eval_type, LLMClien
         return std::make_unique<VLMEvaluator>(*judge);
     }
     throw std::invalid_argument("Unknown eval_type: " + eval_type);
+}
+
+}
+
+std::unique_ptr<Evaluator> make_evaluator(const std::string& eval_type, LLMClient* judge) {
+    return std::make_unique<RequiredToolsEvaluator>(make_base_evaluator(eval_type, judge));
 }

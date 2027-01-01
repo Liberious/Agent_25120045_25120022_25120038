@@ -140,6 +140,8 @@ classDiagram
     Evaluator <|-- KeywordEvaluator
     Evaluator <|-- FunctionalEvaluator
     Evaluator <|-- VLMEvaluator
+    Evaluator <|-- RequiredToolsEvaluator
+    RequiredToolsEvaluator *-- Evaluator
     AgentLoop --> LLMClient
     AgentLoop --> ToolExecutor
     AgentLoop ..> LoopDetector
@@ -237,4 +239,5 @@ sequenceDiagram
 | Strategy | `KeywordEvaluator`, `FunctionalEvaluator`, `VLMEvaluator` dùng chung `evaluate()` |
 | Template Method | `AgentLoop::run()` định khung, `observe()` và `act()` là hàm ảo |
 | Registry / Factory | `ToolRegistry` quản lý tool theo tên, `make_evaluator()` tạo evaluator |
+| Decorator | `RequiredToolsEvaluator` bọc evaluator khác |
 | Observer / Hook | `HarnessRunner` gắn hook vào `AgentRunner` để ghi `Trajectory` |

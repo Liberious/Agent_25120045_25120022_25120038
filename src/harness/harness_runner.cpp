@@ -24,6 +24,9 @@ nlohmann::json report_to_json(const TaskReport& report) {
     result["reason"] = report.evaluation.reason;
     result["hit_max_steps"] = report.hit_max_steps;
     result["loop_detected"] = report.loop_detected;
+    result["steps"] = report.steps;
+    result["total_tokens"] = report.total_tokens;
+    result["total_time_ms"] = report.total_time_ms;
     return result;
 }
 
@@ -44,13 +47,18 @@ TaskReport HarnessRunner::run(const Task& task) {
     report.task_id = task.id;
     Trajectory trajectory(task.id, model);
 
-    environment.setup(task.id);
     try {
+        environment.setup(task.id);
         agent.set_step_hook(std::bind_front(&Trajectory::add_step, &trajectory));
         const std::string prompt = base_prompt + skills.build_prompt(task.instruction);
         const AgentResult result = agent.run(prompt, task.instruction, task.max_steps);
         report.hit_max_steps = result.hit_max_steps;
         report.loop_detected = result.loop_detected;
+        report.steps = static_cast<int>(result.steps.size());
+        for (const Step& step : result.steps) {
+            report.total_tokens += step.tokens_used;
+            report.total_time_ms += step.latency_ms;
+        }
         report.evaluation = make_evaluator(task.eval_type, judge)->evaluate(task, result);
     } catch (const std::exception& error) {
         report.evaluation.passed = false;
@@ -60,7 +68,11 @@ TaskReport HarnessRunner::run(const Task& task) {
     environment.teardown();
 
     trajectory.set_success(report.evaluation.passed);
-    trajectory.save(output_directory);
+    try {
+        trajectory.save(output_directory);
+    } catch (const std::exception& error) {
+        report.evaluation.reason += std::string(" (trajectory not saved: ") + error.what() + ")";
+    }
     return report;
 }
 

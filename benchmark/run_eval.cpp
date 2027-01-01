@@ -24,6 +24,21 @@ std::string require_env(const std::string& name) {
     return value;
 }
 
+OllamaConfig read_config() {
+    OllamaConfig config{require_env("LLM_BASE_URL"), require_env("LLM_API_KEY"), require_env("LLM_MODEL")};
+    const char* temperature = std::getenv("LLM_TEMPERATURE");
+    const bool has_temperature = temperature != nullptr && !std::string(temperature).empty();
+    if (has_temperature) {
+        config.temperature = std::stod(temperature);
+    }
+    const char* max_tokens = std::getenv("LLM_MAX_TOKENS");
+    const bool has_max_tokens = max_tokens != nullptr && !std::string(max_tokens).empty();
+    if (has_max_tokens) {
+        config.max_tokens = std::stoi(max_tokens);
+    }
+    return config;
+}
+
 std::vector<Task> filter_tasks(const std::vector<Task>& tasks, const std::set<std::string>& wanted) {
     const bool keep_all = wanted.empty();
     if (keep_all) {
@@ -66,8 +81,8 @@ int main(int argc, char** argv) {
             }
         }
 
-        const std::string model = require_env("LLM_MODEL");
-        OllamaClient client({require_env("LLM_BASE_URL"), require_env("LLM_API_KEY"), model});
+        const OllamaConfig config = read_config();
+        OllamaClient client(config);
 
         ToolRegistry registry;
         register_default_tools(registry);
@@ -86,9 +101,13 @@ int main(int argc, char** argv) {
             throw std::runtime_error("No matching tasks");
         }
 
-        const std::string output = use_skills ? "trajectories/with_skills" : "trajectories/no_skills";
+        std::string output = use_skills ? "trajectories/with_skills" : "trajectories/no_skills";
+        const bool is_partial = !wanted.empty();
+        if (is_partial) {
+            output += "/partial";
+        }
         SandboxEnvironment environment("trajectories/sandbox");
-        HarnessRunner runner(agent, environment, skills, model, output);
+        HarnessRunner runner(agent, environment, skills, config.model, output);
         runner.set_judge(client);
 
         std::vector<TaskReport> reports;
