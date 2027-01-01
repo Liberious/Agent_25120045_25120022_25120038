@@ -17,6 +17,13 @@ EvalResult FunctionalEvaluator::evaluate(const Task& task, const AgentResult&) c
         return evaluation;
     }
 
+    const std::filesystem::path shell_path(shell);
+    const bool shell_missing = shell_path.has_parent_path() && !std::filesystem::exists(shell_path);
+    if (shell_missing) {
+        evaluation.reason = "Shell not found: " + shell;
+        return evaluation;
+    }
+
     const std::string script_name = ".eval_script.sh";
     std::ofstream script(script_name, std::ios::binary);
     const bool is_open = script.is_open();
