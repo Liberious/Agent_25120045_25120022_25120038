@@ -1,6 +1,7 @@
 #pragma once
 #include "core/llm_client.h"
 #include <string>
+#include <map>
 
 struct OllamaConfig {
     std::string base_url;
@@ -18,4 +19,5 @@ public:
 private:
     std::string post(const std::string& body) const;
     OllamaConfig config_;
+    std::map<std::string, nlohmann::json> extras_;  // dữ liệu kèm theo từng tool call
 };
