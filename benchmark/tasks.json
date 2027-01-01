@@ -60,7 +60,7 @@
     "description": "medium",
     "instruction": "Save to memory that the project code is 5521. Then search the memory for the project code and write it to code.txt.",
     "eval_type": "functional",
-    "eval_script": "grep -qw 5521 code.txt",
+    "eval_script": "require_tools: memory_save, memory_search\ngrep -qw 5521 code.txt",
     "max_steps": 10
   },
   {
