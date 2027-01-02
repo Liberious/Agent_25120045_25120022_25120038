@@ -78,7 +78,10 @@ Các test dưới đây không cần LLM server. Chạy tại thư mục gốc:
 
 ## Tool hiện có
 
-`read_file`, `write_file`, `list_directory`, `calculator`, `get_time`, `system_info`.
+`read_file`, `write_file`, `list_directory`, `calculator`, `get_time`, `system_info`, `memory_save`, `memory_search`, `exec`, `web_search`.
+
+- `exec` chạy lệnh trên máy thật. `run_eval` chặn tool này, còn `agent` thì cho phép.
+- `web_search` dùng DuckDuckGo. Đặt biến `SEARXNG_URL` nếu muốn dùng SearXNG.
 
 ## Cấu trúc
 
@@ -87,8 +90,8 @@ Các test dưới đây không cần LLM server. Chạy tại thư mục gốc:
 | `src/core/` | Interface và kiểu dữ liệu dùng chung |
 | `src/agent/` | `AgentLoop`, `LoopDetector`, `calculator`, `get_time` |
 | `src/client/` | `OllamaClient` |
-| `src/tools/` | `ToolRegistry`, tool file và thư mục |
-| `src/harness/` | `HarnessRunner`, evaluator, trajectory, skill, `system_info` |
+| `src/tools/` | `ToolRegistry`, tool file, memory, exec, web search, `system_info` |
+| `src/harness/` | `HarnessRunner`, evaluator, trajectory, skill |
 | `skills/` | Skill dạng markdown, dòng đầu là `keywords:` |
 | `benchmark/` | `tasks.json`, `run_eval.cpp` |
 | `tests/` | Chương trình test |
