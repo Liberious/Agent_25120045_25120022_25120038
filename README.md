@@ -44,7 +44,7 @@ $env:LLM_MODEL = "<tên model server đang chạy>"
 | `LLM_API_KEY` | Có | Không ghi vào file trong repo |
 | `LLM_MODEL` | Có | Ví dụ `qwen4-35b-a3b-compact` |
 | `LLM_TEMPERATURE` | Không | Mặc định 0.2 |
-| `LLM_MAX_TOKENS` | Không | Mặc định 1024 |
+| `LLM_MAX_TOKENS` | Không | Mặc định 4096 |
 
 ## Chạy
 

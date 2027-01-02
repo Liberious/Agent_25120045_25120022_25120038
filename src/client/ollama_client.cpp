@@ -85,6 +85,9 @@ LLMResponse OllamaClient::chat(const std::vector<Message>& messages,
     if (!reply.is_object() || !reply.contains("choices") || !reply["choices"].is_array() ||
         reply["choices"].empty() || !reply["choices"][0].contains("message"))
         throw std::runtime_error("Malformed response from LLM server");
+    const json& choice = reply["choices"][0];
+    if (choice.contains("finish_reason") && choice["finish_reason"] == "length")
+        throw std::runtime_error("Response cut off: increase LLM_MAX_TOKENS");   
     const json& message = reply["choices"][0]["message"];
 
     // 3. Đọc câu trả lời và các tool model muốn gọi
