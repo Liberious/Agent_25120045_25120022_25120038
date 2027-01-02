@@ -3,9 +3,15 @@
 #include "client/ollama_client.h"
 #include "tools/default_tools.h"
 #include "tools/tool_registry.h"
+#include "harness/skill_loader.h"
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 static std::string env(const char* name) {
     const char* value = std::getenv(name);
@@ -13,6 +19,9 @@ static std::string env(const char* name) {
 }
 
 int main(int argc, char** argv) {
+    #ifdef _WIN32
+        SetConsoleOutputCP(CP_UTF8);
+    #endif
     if (argc < 2) {
         std::cerr << "Usage: agent \"task\"\n";
         return 1;
@@ -33,7 +42,13 @@ int main(int argc, char** argv) {
                 std::cout << "[tool] " << s.action->name << " -> " << s.tool_result << '\n';
         });
 
-        const auto result = agent.run("You are a helpful agent. Use tools when needed.", argv[1], 10);
+        SkillLoader skills;
+        skills.load("skills");
+        for (const Skill& s : skills.select(argv[1]))
+            std::cout << "[skill] " << s.name << '\n';
+        const std::string prompt = "You are a helpful agent. Use tools when needed.\n\n" +
+                                   skills.build_prompt(argv[1]);
+        const auto result = agent.run(prompt, argv[1], 10);
         if (result.loop_detected) std::cout << "Stopped: loop detected\n";
         else if (result.hit_max_steps) std::cout << "Stopped: max steps reached\n";
         else std::cout << result.final_answer << '\n';
