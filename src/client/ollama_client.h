@@ -8,7 +8,7 @@ struct OllamaConfig {
     std::string api_key;
     std::string model;
     double temperature = 0.2;
-    int max_tokens = 1024;
+    int max_tokens = 4096;
 };
 
 class OllamaClient : public LLMClient {
