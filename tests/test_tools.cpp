@@ -1,4 +1,6 @@
 #include "tools/default_tools.h"
+#include "tools/exec_tool.h"
+#include "tools/web_search_tool.h"
 
 #include <filesystem>
 #include <print>
@@ -50,9 +52,22 @@ int main() {
     check("memory is per folder", call(registry, "memory_search", {{"query", "code"}}).output == "No matching memory");
     std::filesystem::current_path(folder);
 
+    check("exec returns output", call(registry, "exec", {{"command", "echo 'a b'"}}).output == "a b\n");
+    const ToolResult failed = call(registry, "exec", {{"command", "echo oops >&2; exit 3"}});
+    check("exec reports error", !failed.success && failed.output == "Exit code 3\noops\n");
+    check("exec handles non UTF-8", call(registry, "exec", {{"command", "printf '\\377'"}}).output == "\xEF\xBF\xBD");
+    ExecTool quick(1);
+    check("exec times out", !quick.execute({{"command", "sleep 5"}}).success);
+
+    const nlohmann::json duck = {{"AbstractText", "A language"}, {"AbstractURL", "u"}};
+    check("duckduckgo format", WebSearchTool::format_duckduckgo(duck) == "A language (u)\n");
+    const nlohmann::json searx = {{"results", {{{"title", "T"}, {"content", "C"}, {"url", "u"}}}}};
+    check("searxng format", WebSearchTool::format_searxng(searx) == "- T: C (u)\n");
+    check("empty query fails", !call(registry, "web_search", {{"query", ""}}).success);
+
     registry.deny({"write_file"});
     check("deny blocks tool", !call(registry, "write_file", {{"path", "b.txt"}, {"content", "x"}}).success);
-    check("deny hides spec", registry.specs().size() == 5);
+    check("deny hides spec", registry.specs().size() == 7);
 
     registry.allow({"read_file", "write_file"});
     check("allow limits tools", registry.specs().size() == 1);
