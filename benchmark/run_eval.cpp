@@ -88,6 +88,7 @@ int main(int argc, char** argv) {
         register_default_tools(registry);
         registry.add(std::make_unique<CalculatorTool>());
         registry.add(std::make_unique<GetTimeTool>());
+        registry.deny({"exec"});
         AgentLoop agent(client, registry);
 
         SkillLoader skills;
