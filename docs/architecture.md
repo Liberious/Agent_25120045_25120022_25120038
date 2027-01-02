@@ -26,7 +26,6 @@ flowchart LR
     agent --> tools
     client --> core
     tools --> core
-    tools --> harness
     harness --> core
     client --> llm
     harness --> files
@@ -135,6 +134,10 @@ classDiagram
     Tool <|-- CalculatorTool
     Tool <|-- GetTimeTool
     Tool <|-- SystemInfoTool
+    Tool <|-- MemorySaveTool
+    Tool <|-- MemorySearchTool
+    Tool <|-- ExecTool
+    Tool <|-- WebSearchTool
     Environment <|-- NativeEnvironment
     Environment <|-- SandboxEnvironment
     Evaluator <|-- KeywordEvaluator
